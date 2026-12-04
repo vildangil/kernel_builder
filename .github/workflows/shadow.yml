@@ -126,12 +126,14 @@ jobs:
               bash tg_utils.sh msg "gh $RUN_NUM: cloning kernel source%nlgh $RUN_NUM: repo: $REPO%nlgh $RUN_NUM: branch: $KERNEL_BRANCH"
             fi
             git clone --depth=1 --single-branch $REPO -b $KERNEL_BRANCH kernel
-        - name: apply BlackSide R32 branding
+        - name: apply BlackSide R32 branding, VINTF config and legacy features
           shell: bash
           run: |
             set -euo pipefail
             cd kernel
             bash ../configs/r32-branding.sh
+            bash ../configs/r32-vintf-config.sh
+            bash ../configs/r32-legacy-features.sh
         - name: restore MT6785 WMT/WLAN connectivity drivers
           if: ${{ inputs.MTK_CONNECTIVITY }}
           shell: bash
@@ -181,6 +183,7 @@ jobs:
               "susfs" )
                 bash ../tg_utils.sh msg "gh $RUN_NUM: BakaSU and susfs patching enabled, patching"
                 bash ../ksu/r32/susfs_r32.sh
+                bash ../ksu/r32/nomount.sh
                 bash ../tg_utils.sh msg "gh $RUN_NUM: running compilation script(s): $COMPILERS"
                 bash ../build.sh "$COMPILERS"
               ;;
