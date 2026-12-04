@@ -19,6 +19,9 @@ pack() {
     git reset --hard origin/${zipper_branch}
   fi
   
+  if [ -s "${maindir}/banner_base" ]; then
+    sed -i "s|(based on evolution kernel)|($(cat "${maindir}/banner_base"))|" "${zipper}/banner"
+  fi
   cp -af "${out_image}" "${zipper}/Image.gz"
   cp -af "${out_dtb}" "${zipper}/dtb"
   
