@@ -9,8 +9,10 @@ curl --fail --location --silent --show-error --retry 3 \
   --output "$setup_script"
 # The upstream setup script silently falls back to main when checkout
 # fails. Verify the exact requested ref so that CI can't ship a mismatched BakaSU.
-# sync-susfs no longer exists upstream; use main unless KSU_REF is set.
-ref="${KSU_REF:-main}"
+# Pin to the last BakaSU commit before 0799a678 ("sync with latest susfs"),
+# which needs SUSFS newer than our 2.3.0 4.14 port (UID filter commands).
+# Override with KSU_REF only together with a matching SUSFS update.
+ref="${KSU_REF:-0f330d02033016587a54b6245efffd66548ba5ef}"
 sh "$setup_script" "$ref"
 [[ -d KernelSU/.git ]] || { echo "Missing BakaSU checkout" >&2; exit 1; }
 expected="$(git -C KernelSU rev-parse --verify "${ref}^{commit}")" || {
