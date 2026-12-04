@@ -66,9 +66,37 @@ def main():
     shared_call = (shared_guard + "\n"
                    "\tksu_handle_stat(&dfd, &filename, &flag);\n#endif")
     src = replace_exact(src, stat_call, shared_call, "fs/stat.c stat calls", count=2)
+
+    # BakaSU's SUSFS inline hook check requires ksu_handle_vfs_fstat in
+    # fs/stat.c. It grows init.rc's fstat size for BakaSU's injected rc.
+    statx_fd_before = (
+        "int vfs_statx_fd(unsigned int fd, struct kstat *stat,\n"
+        "\t\t u32 request_mask, unsigned int query_flags)\n"
+        "{\n")
+    statx_fd_after = (
+        "#ifdef CONFIG_KSU_SUSFS\n"
+        "extern void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr);\n"
+        "#endif\n"
+        + statx_fd_before)
+    src = replace_exact(src, statx_fd_before, statx_fd_after,
+                        "fs/stat.c vfs_statx_fd declaration")
+    getattr_before = (
+        "\t\terror = vfs_getattr(&f.file->f_path, stat,\n"
+        "\t\t\t\t    request_mask, query_flags);\n"
+        "\t\tfdput(f);\n")
+    getattr_after = (
+        "\t\terror = vfs_getattr(&f.file->f_path, stat,\n"
+        "\t\t\t\t    request_mask, query_flags);\n"
+        "#ifdef CONFIG_KSU_SUSFS\n"
+        "\t\tif (!error)\n"
+        "\t\t\tksu_handle_vfs_fstat(fd, &stat->size);\n"
+        "#endif\n"
+        "\t\tfdput(f);\n")
+    src = replace_exact(src, getattr_before, getattr_after,
+                        "fs/stat.c vfs_statx_fd hook")
     stat.write_text(src)
 
-    print("BakaSU 4.14 SUSFS: restored stat/faccessat su probes with compatible ABI")
+    print("BakaSU 4.14 SUSFS: restored stat/faccessat su probes + vfs_fstat hook with compatible ABI")
 
 
 if __name__ == "__main__":
