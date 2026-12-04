@@ -17,7 +17,6 @@ done
 git rm -q fs/susfs.c include/linux/susfs.h include/linux/susfs_def.h
 sed -i '/obj-$(CONFIG_KSU_SUSFS) += susfs.o/d' fs/Makefile
 python3 "$T/fixups.py" cleanup
-printf '\nCONFIG_KSU=y\n' >> arch/arm64/configs/rosemary_defconfig
 git add -A; git -c user.name=r32 -c user.email=r32@local commit -qm r32-clean
 clean=$(git rev-parse HEAD)
 
@@ -40,7 +39,7 @@ python3 "$T/fixups.py" exec
 git add -A; git -c user.name=r32 -c user.email=r32@local commit -qm r32-hooks
 
 mkdir -p "$KB/ksu/r32"
-git diff --binary "$base" "$clean" > "$KB/ksu/r32/01-drop-builtin-susfs-1.5.11.patch"
+git diff --binary "$base" "$clean" -- . ":(exclude)arch/arm64/configs/rosemary_defconfig" > "$KB/ksu/r32/01-drop-builtin-susfs-1.5.11.patch"
 git diff --binary "$clean" HEAD > "$KB/ksu/r32/02-susfs-2.3.0-and-hooks.patch"
 git reset -q --hard "$base"
 echo "patches written to $KB/ksu/r32"

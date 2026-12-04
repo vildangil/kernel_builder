@@ -15,6 +15,13 @@ for p in "$r32"/0[0-9]-*.patch; do
     echo "$(basename "$p") does not apply: kernel tree moved, regenerate the r32 patches" >&2; exit 1; }
   git apply "$p"
 done
+# Kernel config is set here, not in the patches: earlier CI steps
+# (DroidSpaces, BORE) edit rosemary_defconfig before this script runs.
+defconfig=arch/arm64/configs/rosemary_defconfig
+sed -i '/^CONFIG_KSU=/d; /^# CONFIG_KSU is not set$/d; /^CONFIG_KALLSYMS_ALL=/d; /^# CONFIG_KALLSYMS_ALL is not set$/d' "$defconfig"
+# BakaSU needs SELinux internals (write_op, sel_handle_status_ops, ...);
+# with KALLSYMS_ALL off its static export check fails the build.
+printf '\nCONFIG_KSU=y\nCONFIG_KALLSYMS_ALL=y\n' >> "$defconfig"
 bash "$outside/ksu/setup_bakasu.sh"
 bash "$outside/configs/select-bakasu-hooks.sh" susfs
 python3 "$outside/ksu/hooks/port_shadow_stat_hooks.py" "$outside/ksu/hooks/test_resukisu_hooks.patch"
@@ -22,10 +29,6 @@ git apply --check "$outside/ksu/hooks/test-patch-to-fix-fallback.patch"
 git apply "$outside/ksu/hooks/test-patch-to-fix-fallback.patch"
 python3 "$outside/ksu/hooks/port_bakasu_inline_hooks.py"
 python3 "$outside/ksu/hooks/port_bakasu_sucompat_414.py"
-# BakaSU needs SELinux internals (write_op, sel_handle_status_ops, ...).
-# This defconfig has KALLSYMS_ALL off, so expose them through kallsyms.
-sed -i '/^CONFIG_KALLSYMS_ALL=/d; /^# CONFIG_KALLSYMS_ALL is not set$/d' arch/arm64/configs/rosemary_defconfig
-printf '\nCONFIG_KALLSYMS_ALL=y\n' >> arch/arm64/configs/rosemary_defconfig
 grep -qx 'CONFIG_MTK_GPU_VERSION="mali valhall r32p1"' arch/arm64/configs/rosemary_defconfig || {
   echo "rosemary_defconfig is not set to Mali r32p1" >&2; exit 1; }
 version="$(git -C KernelSU rev-parse --short HEAD)"
