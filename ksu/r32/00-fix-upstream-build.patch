@@ -1,0 +1,31 @@
+diff --git a/drivers/i2c/busses/i2c-mtk.c b/drivers/i2c/busses/i2c-mtk.c
+index 50c69e3ce..5be4573d4 100644
+--- a/drivers/i2c/busses/i2c-mtk.c
++++ b/drivers/i2c/busses/i2c-mtk.c
+@@ -1905,3 +1905,8 @@ module_exit(mt_i2c_exit);
+ MODULE_LICENSE("GPL");
+ MODULE_DESCRIPTION("MediaTek I2C Bus Driver");
+ MODULE_AUTHOR("Xudong Chen <xudong.chen@mediatek.com>");
++
++/* Restored after "Update: i2c dumps": i2c-mtk_debug.c still calls it. */
++void i2c_dump_info(struct mt_i2c *i2c)
++{
++}
+diff --git a/drivers/misc/mediatek/video/mt6785/videox/disp_drv_log.h b/drivers/misc/mediatek/video/mt6785/videox/disp_drv_log.h
+index 1210f5a28..914f4a649 100644
+--- a/drivers/misc/mediatek/video/mt6785/videox/disp_drv_log.h
++++ b/drivers/misc/mediatek/video/mt6785/videox/disp_drv_log.h
+@@ -100,6 +100,13 @@
+ 
+ #define DISPPR_HWOP(string, args...)
+ 
++/* Restored after "Videox: purge display logging": callers still use these. */
++#define disp_aee_print(string, args...)					\
++	pr_err("DISP error: "string, ##args)
++
++#define disp_aee_db_print(string, args...)				\
++	pr_err("DISP error:"string, ##args)
++
+ #define _DISP_PRINT_FENCE_OR_ERR(is_err, string, args...)		\
+ 	do {								\
+ 		if (is_err)						\

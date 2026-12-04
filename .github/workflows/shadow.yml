@@ -13,11 +13,11 @@ on:
       KREPO:
         description: 'kernel repo'
         required: true
-        default: 'https://github.com/vildangil/android_kernel_xiaomi_evolution'
+        default: 'https://github.com/vildangil/xiaomi_android_rosemary_kernel_blackside_r32'
       KBRANCH:
         description: 'kernel branch'
         required: true
-        default: 'shadow'
+        default: '16'
       NOTES:
         description: 'notes to print out'
         required: false
@@ -59,7 +59,7 @@ on:
         description: 'restore in-tree MT6785 WMT/WLAN drivers from rosemary-s'
         type: boolean
         required: true
-        default: true
+        default: false
       DROIDSPACES:
         description: 'enable DroidSpaces namespace/cgroup support (non-GKI)'
         type: boolean
@@ -69,15 +69,15 @@ on:
 env:
   BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
   CHAT_ID: ${{ secrets.CHAT_ID }}
-  REPO: ${{ inputs.KREPO || 'https://github.com/vildangil/android_kernel_xiaomi_evolution' }}
+  REPO: ${{ inputs.KREPO || 'https://github.com/vildangil/xiaomi_android_rosemary_kernel_blackside_r32' }}
   RUN_NUM: ${{ github.run_number }}_${{ github.run_attempt }}
-  KERNEL_BRANCH: ${{ inputs.KBRANCH || 'shadow' }}
+  KERNEL_BRANCH: ${{ inputs.KBRANCH || '16' }}
   NOTE: ${{ inputs.NOTES }}
   COMPILERS: ${{ inputs.COMPILER || 'AOSP-Clang-11' }}
   KSU_REF: ${{ inputs.KSU_REF || '0f330d02033016587a54b6245efffd66548ba5ef' }}
   PATCH_KSU: ${{ github.event_name == 'push' && 'susfs' || inputs.KSU }}
   DROIDSPACES: ${{ github.event_name == 'push' && 'true' || inputs.DROIDSPACES }}
-  MTK_CONNECTIVITY: ${{ github.event_name == 'push' && 'true' || inputs.MTK_CONNECTIVITY }}
+  MTK_CONNECTIVITY: ${{ github.event_name == 'push' && 'false' || inputs.MTK_CONNECTIVITY }}
   BORE: ${{ github.event_name == 'push' && 'true' || inputs.BORE }}
   SUFFIX: ${{ inputs.SUFFIX }}
   zipper_repo: ${{ inputs.ZREPO || 'https://github.com/vildangil/BlackSide_Kernel_AnyKernel3' }}
@@ -127,7 +127,7 @@ jobs:
             fi
             git clone --depth=1 --single-branch $REPO -b $KERNEL_BRANCH kernel
         - name: restore MT6785 WMT/WLAN connectivity drivers
-          if: ${{ inputs.MTK_CONNECTIVITY || github.event_name == 'push' }}
+          if: ${{ inputs.MTK_CONNECTIVITY }}
           shell: bash
           run: |
             set -euo pipefail
@@ -174,7 +174,7 @@ jobs:
               ;;
               "susfs" )
                 bash ../tg_utils.sh msg "gh $RUN_NUM: BakaSU and susfs patching enabled, patching"
-                bash ../ksu/susfs.sh
+                bash ../ksu/r32/susfs_r32.sh
                 bash ../tg_utils.sh msg "gh $RUN_NUM: running compilation script(s): $COMPILERS"
                 bash ../build.sh "$COMPILERS"
               ;;
