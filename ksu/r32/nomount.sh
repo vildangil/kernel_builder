@@ -31,6 +31,11 @@ b = ("\t\tdev = inode->i_sb->s_dev;\n\t\tino = inode->i_ino;\n"
 p.write_text(s.replace(a, b))
 PY
 cp "$src/hookless/src/nomount.c" "$src/hookless/src/nomount.h" fs/
+# Goodix fingerprint (gf_spi_tee.c GF_NETLINK_ROUTE) owns netlink proto 29 on rosemary;
+# move NoMount to 30. The module's userspace nm must be built with the same value.
+NOMOUNT_NL_PROTO="${NOMOUNT_NL_PROTO:-30}"
+sed -i "s/^#define NOMOUNT_NL_PROTO 29$/#define NOMOUNT_NL_PROTO ${NOMOUNT_NL_PROTO}/" fs/nomount.h
+grep -q "^#define NOMOUNT_NL_PROTO ${NOMOUNT_NL_PROTO}$" fs/nomount.h || { echo "nomount: failed to set NL proto" >&2; exit 1; }
 config=arch/arm64/configs/rosemary_defconfig
 sed -i '/^CONFIG_NOMOUNT=/d; /^# CONFIG_NOMOUNT is not set$/d' "$config"
 printf '\nCONFIG_NOMOUNT=y\n' >> "$config"
